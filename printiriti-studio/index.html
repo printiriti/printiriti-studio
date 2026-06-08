@@ -1375,6 +1375,68 @@ function handleHojaDrop(e,el){
 }
 
 function x(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function importJson(){
+  const raw = document.getElementById('jsonInput').value.trim();
+  const status = document.getElementById('pdfStatus');
+  
+  if(!raw){
+    status.style.display='block';
+    status.style.background='#fff0f0';status.style.color='#c0392b';
+    status.textContent='Pegá el JSON primero.';
+    return;
+  }
+  
+  let parsed;
+  try{
+    parsed = JSON.parse(raw);
+  } catch(e){
+    status.style.display='block';
+    status.style.background='#fff0f0';status.style.color='#c0392b';
+    status.textContent='❌ JSON inválido: ' + e.message;
+    return;
+  }
+  
+  if(!Array.isArray(parsed)){
+    status.style.display='block';
+    status.style.background='#fff0f0';status.style.color='#c0392b';
+    status.textContent='❌ El JSON tiene que ser un array de hojas.';
+    return;
+  }
+  
+  // Normalizar: el JSON usa "frase" y "bloques" con "t","n","nv","nh"
+  // que es exactamente el formato interno — solo hay que mapear "lbl" si falta
+  const hojas = parsed.map(function(h, i){
+    return {
+      lbl: h.lbl || ('Hoja ' + (i+1)),
+      frase: h.frase || '',
+      bloques: (h.bloques || []).map(function(b){
+        return {
+          t: b.t || 'Foto de álbum',
+          n: parseInt(b.n) || 0,
+          nv: parseInt(b.nv) || 0,
+          nh: parseInt(b.nh) || 0,
+          f: b.f || ''
+        };
+      })
+    };
+  });
+  
+  if(!S.cfgTheme){
+    status.style.display='block';
+    status.style.background='#fff0f0';status.style.color='#c0392b';
+    status.textContent='❌ Seleccioná una temática primero (arriba).';
+    return;
+  }
+  
+  const tpls = getTpls();
+  tpls[S.cfgTheme] = hojas;
+  saveTpls(tpls);
+  renderCfgEd(S.cfgTheme);
+  
+  document.getElementById('jsonInput').value = '';
+  status.style.display='block';
+  status.style.background='#efffef';status.style.color='#2d8a2d';
+  status.textContent='✅ Plantilla importada — ' + hojas.length + ' hojas cargadas en "' + S.cfgTheme + '"';
 </script>
 </body>
 </html>
